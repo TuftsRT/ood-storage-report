@@ -6,5 +6,5 @@ description: |-
 icon: fa://hdd
 # No menu entry of its own: it is reached through the dashboard's
 # "Module Browser" menu item (see views/dashboard_iframe.html.erb).
-category: ""
+category: "Clusters"
 new_window: false
