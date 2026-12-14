@@ -1,0 +1,56 @@
+# systemd unit for the multi-user RCRM storage service.
+# Install: /etc/systemd/system/ood-storage.service
+#
+# Prerequisites (as root):
+#   useradd --system --no-create-home --shell /sbin/nologin ood-storage
+#   chown ood-storage:ood-storage /etc/ood/config/apps/dashboard/batch_connect/partials/storage-token
+#   chmod 0600 /etc/ood/config/apps/dashboard/batch_connect/partials/storage-token
+#
+# The token must be owned by the service account and mode 0600: rcrm_storage.py
+# refuses a token file that anyone else can read. Keep it on the OnDemand
+# server's local disk, never in the app directory or shared storage.
+#   install -d -m 0755 /opt/ood-storage
+#   install -m 0644 rcrm_storage.py /opt/ood-storage/rcrm_storage.py
+#   systemctl daemon-reload && systemctl enable --now ood-storage
+#
+# SocketGroup: a group that every OnDemand user is a member of. The socket is
+# 0660 so only members can connect; each caller only ever receives their own
+# report (identified by SO_PEERCRED), so a broad group is fine.
+
+[Unit]
+Description=RCRM storage report service for Open OnDemand
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ood-storage
+# Change to your all-users group:
+Group=CHANGE_ME_ALL_USERS_GROUP
+RuntimeDirectory=ood-storage
+RuntimeDirectoryMode=0755
+Environment=RCRM_TOKEN_FILE=/etc/ood/config/apps/dashboard/batch_connect/partials/storage-token
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -I /opt/ood-storage/rcrm_storage.py serve --socket /run/ood-storage/storage.sock
+Restart=on-failure
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0117
+
+[Install]
+WantedBy=multi-user.target

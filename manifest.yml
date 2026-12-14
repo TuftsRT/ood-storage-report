@@ -1,0 +1,10 @@
+---
+name: Storage Report
+description: |-
+  See how much of your home, scratch and project storage you are using,
+  with quotas pulled from the Tufts Research Computing Resource Manager (RCRM).
+icon: fa://hdd
+# No menu entry of its own: it is reached through the dashboard's
+# "Module Browser" menu item (see views/dashboard_iframe.html.erb).
+category: ""
+new_window: false

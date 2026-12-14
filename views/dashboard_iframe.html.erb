@@ -1,0 +1,52 @@
+<%#
+  Shows the Storage Report inside the OnDemand dashboard, so the dashboard's own
+  top navigation stays on the page. It replaces the built-in Module Browser page:
+
+    /etc/ood/config/apps/dashboard/views/module_browser/index.html.erb
+      -> /var/www/ood/apps/sys/ood-storage-report/views/dashboard_iframe.html.erb
+
+  The installed (sys) app is used when present. Before it is installed, a
+  developer who has the app in their sandbox sees the sandbox copy instead.
+%>
+<%
+  require 'etc'
+  storage_report_url =
+    if File.directory?('/var/www/ood/apps/sys/ood-storage-report')
+      '/pun/sys/ood-storage-report/'
+    else
+      user = (Etc.getpwuid(Process.uid).name rescue nil)
+      dev = user && File.join('/var/www/ood/apps/dev', user, 'gateway', 'ood-storage-report')
+      dev && File.directory?(dev) ? '/pun/dev/ood-storage-report/' : nil
+    end
+%>
+<style>
+  .storage-report-frame { display: block; width: 100%; height: 600px; border: 0; }
+</style>
+
+<% if storage_report_url %>
+  <iframe src="<%= storage_report_url %>" class="storage-report-frame" id="storage-report-frame"
+          title="Storage Report"></iframe>
+
+  <script>
+    (function () {
+      var frame = document.getElementById("storage-report-frame");
+      // Size the frame to its content, and keep it sized as the report loads,
+      // rows are filtered, or the window is resized (same-origin, so readable).
+      function fit() {
+        try {
+          var body = frame.contentDocument && frame.contentDocument.body;
+          if (body) frame.style.height = Math.ceil(body.getBoundingClientRect().height) + "px";
+        } catch (e) { /* not same-origin: keep the default height */ }
+      }
+      frame.addEventListener("load", function () {
+        fit();
+        try {
+          if (window.ResizeObserver) new ResizeObserver(fit).observe(frame.contentDocument.body);
+        } catch (e) { setInterval(fit, 1000); }
+      });
+      window.addEventListener("resize", fit);
+    })();
+  </script>
+<% else %>
+  <div class="alert alert-warning mt-3">The Storage Report app is not installed on this server yet.</div>
+<% end %>

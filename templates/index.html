@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Storage Report</title>
+  <link rel="stylesheet" href="{{base}}/static/app.css">
+  <script src="{{base}}/static/app.js" defer></script>
+</head>
+<body data-base="{{base}}" data-files-url="{{files_url}}">
+  <header class="topbar">
+    <a class="topbar-home" href="{{dashboard_url}}">Tufts HPC OnDemand</a>
+    <span class="topbar-sep" aria-hidden="true">/</span>
+    <span>Storage Report</span>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <h1>Storage Report</h1>
+        <p class="muted" id="subtitle">Loading your storage usage&hellip;</p>
+      </div>
+      <button type="button" id="refresh" class="btn">Refresh</button>
+    </div>
+
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <section aria-labelledby="personal-h">
+      <h2 id="personal-h">Home and Scratch</h2>
+      <div class="cards" id="areas">
+        <div class="card skeleton" aria-hidden="true"></div>
+        <div class="card skeleton" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <div class="filters" id="alloc-filters">
+      <label class="field">
+        <span>Search allocations</span>
+        <input type="search" id="q" placeholder="Project or path" autocomplete="off">
+      </label>
+      <p class="muted" id="alloc-summary"></p>
+    </div>
+
+    <div id="tiers">
+      <section><h2>Tier storage</h2><p class="muted">Loading&hellip;</p></section>
+    </div>
+  </main>
+</body>
+</html>
