@@ -62,9 +62,11 @@ MODE = SETTINGS.get("OOD_STORAGE_MODE", "auto").lower()
 SOCKET = SETTINGS.get("OOD_STORAGE_SOCKET", rcrm.DEFAULT_SOCKET)
 FILES_URL = SETTINGS.get("OOD_STORAGE_FILES_URL", "/pun/sys/dashboard/files/fs")
 # INTERIM, until the storage service is set up: a root-owned token file that every
-# user can read. Anyone on the server can copy this token, so remove this setting
-# once the service (which keeps the token private) is running.
-SHARED_TOKEN_FILE = SETTINGS.get("OOD_STORAGE_SHARED_TOKEN_FILE", "").strip()
+# user can read. Anyone on the server can copy this token, so once the service
+# (which keeps the token private) is running, lock this file down to the service
+# account; the app then stops reading it. Set the variable empty to disable.
+DEFAULT_SHARED_TOKEN_FILE = "/etc/ood/config/apps/dashboard/batch_connect/partials/storage-token"
+SHARED_TOKEN_FILE = SETTINGS.get("OOD_STORAGE_SHARED_TOKEN_FILE", DEFAULT_SHARED_TOKEN_FILE).strip()
 SUPPORT_URL = SETTINGS.get("OOD_STORAGE_SUPPORT_URL", "https://rtguides.it.tufts.edu/hpc/help.html")
 
 

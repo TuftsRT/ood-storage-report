@@ -82,13 +82,13 @@ Optional: pin it on the dashboard via `pinned_apps: [sys/ood-storage-report]`.
 | `OOD_STORAGE_FILES_URL` | `/pun/sys/dashboard/files/fs` (path links) |
 | `OOD_STORAGE_SUPPORT_URL` | RT help page |
 | `RCRM_TOKEN_FILE` | — (direct mode only) |
-| `OOD_STORAGE_SHARED_TOKEN_FILE` | — (interim, see below) |
+| `OOD_STORAGE_SHARED_TOKEN_FILE` | `/etc/ood/config/apps/dashboard/batch_connect/partials/storage-token` (interim, see below) |
 
 ## Interim setup without the service
 
-Until the `ood-storage` service exists, the app can read a shared token itself:
-set `OOD_STORAGE_SHARED_TOKEN_FILE` (in `config.env` for the sandbox, or in
-`/etc/ood/config/apps/ood-storage-report/env` once deployed) to a regular file
+Until the `ood-storage` service exists, the app reads the shared token itself
+from `/etc/ood/config/apps/dashboard/batch_connect/partials/storage-token` (the
+built-in default; no configuration needed). The file must be a regular file
 owned by root and writable only by root. Users still only see their own report,
 but **anyone who can log in to the server can read that token**. Remove the
 setting, and make the token file `ood-storage`-owned and 0600, when the service
