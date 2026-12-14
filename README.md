@@ -102,15 +102,52 @@ top of `static/app.js`.
 
 The app's own page has no OnDemand top menu. To show it inside the dashboard,
 reuse the built-in Module Browser page (`/pun/sys/dashboard/module-browser`),
-the same way `system_status` and `active_jobs` are overridden here. As root,
-after the app is installed in `/var/www/ood/apps/sys/ood-storage-report`:
+the same way `system_status` and `active_jobs` are overridden on this server.
+The page detects that it is embedded and hides its own blue bar; this app's
+manifest has `category: ""`, so it adds no second menu entry.
 
-    install -d -m 0755 /etc/ood/config/apps/dashboard/views/module_browser
-    ln -s /var/www/ood/apps/sys/ood-storage-report/views/dashboard_iframe.html.erb \
-          /etc/ood/config/apps/dashboard/views/module_browser/index.html.erb
+Run as root on the OnDemand server, in this order (the Module Browser is
+unavailable to all users afterwards):
 
-Then rename the menu item in `/var/www/ood/apps/sys/module-browser/manifest.yml`
-(`name: Storage Report`, `icon: fa://hdd`) and restart the web server
-(Help → Restart Web Server). The page detects that it is embedded and hides its
-own blue bar. This app's manifest has `category: ""`, so it adds no second menu
-entry. To undo, remove the symlink and restore the manifest.
+```bash
+# 1. Install the app (skip if already installed)
+git clone https://github.com/TuftsRT/ood-storage-report.git \
+    /var/www/ood/apps/sys/ood-storage-report
+
+# 2. Replace the Module Browser page with the Storage Report
+install -d -m 0755 /etc/ood/config/apps/dashboard/views/module_browser
+ln -s /var/www/ood/apps/sys/ood-storage-report/views/dashboard_iframe.html.erb \
+      /etc/ood/config/apps/dashboard/views/module_browser/index.html.erb
+
+# 3. Rename the menu item (keeps it in the Clusters menu; use Files to move it)
+cp -p /var/www/ood/apps/sys/module-browser/manifest.yml \
+      /var/www/ood/apps/sys/module-browser/manifest.yml.orig
+cat > /var/www/ood/apps/sys/module-browser/manifest.yml <<'YAML'
+---
+name: Storage Report
+category: Clusters
+description: |-
+  See how much of your home, scratch and project storage you are using.
+icon: fa://hdd
+url: module-browser
+new_window: false
+YAML
+```
+
+4. Restart your web server (Help → Restart Web Server) and open
+   **Clusters → Storage Report**. Other users see the change when their web
+   server next restarts. To apply it to everyone at once (this also ends
+   everyone's open dashboard pages, not their jobs or interactive sessions):
+
+   ```bash
+   /opt/ood/nginx_stage/sbin/nginx_stage nginx_clean --force
+   ```
+
+To undo:
+
+```bash
+rm /etc/ood/config/apps/dashboard/views/module_browser/index.html.erb
+rmdir /etc/ood/config/apps/dashboard/views/module_browser
+mv /var/www/ood/apps/sys/module-browser/manifest.yml.orig \
+   /var/www/ood/apps/sys/module-browser/manifest.yml
+```
