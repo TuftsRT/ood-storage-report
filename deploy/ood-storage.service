@@ -1,21 +1,12 @@
-# systemd unit for the multi-user RCRM storage service.
+# systemd unit for the RCRM storage report service.
+# Runs as the dedicated "ood-storage" account, which is the only account that can
+# read the RCRM token. Users' web pages ask it for their own report over a local
+# socket. Setup steps: README.md, "Keep the token private (service account)".
+#
 # Install: /etc/systemd/system/ood-storage.service
-#
-# Prerequisites (as root):
-#   useradd --system --no-create-home --shell /sbin/nologin ood-storage
-#   chown ood-storage:ood-storage /etc/ood/config/apps/dashboard/batch_connect/partials/storage-token
-#   chmod 0600 /etc/ood/config/apps/dashboard/batch_connect/partials/storage-token
-#
-# The token must be owned by the service account and mode 0600: rcrm_storage.py
-# refuses a token file that anyone else can read. Keep it on the OnDemand
-# server's local disk, never in the app directory or shared storage.
-#   install -d -m 0755 /opt/ood-storage
-#   install -m 0644 rcrm_storage.py /opt/ood-storage/rcrm_storage.py
-#   systemctl daemon-reload && systemctl enable --now ood-storage
-#
-# SocketGroup: a group that every OnDemand user is a member of. The socket is
-# 0660 so only members can connect; each caller only ever receives their own
-# report (identified by SO_PEERCRED), so a broad group is fine.
+# Before starting it, set Group= below to a group every OnDemand user belongs to:
+# the socket is 0660 so only members can connect, and each caller only ever
+# receives their own report (identified by SO_PEERCRED).
 
 [Unit]
 Description=RCRM storage report service for Open OnDemand
@@ -31,7 +22,7 @@ RuntimeDirectory=ood-storage
 RuntimeDirectoryMode=0755
 Environment=RCRM_TOKEN_FILE=/etc/ood/config/apps/dashboard/batch_connect/partials/storage-token
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/usr/bin/python3 -I /opt/ood-storage/rcrm_storage.py serve --socket /run/ood-storage/storage.sock
+ExecStart=/usr/bin/python3 -I /var/www/ood/apps/sys/ood-storage-report/rcrm_storage.py serve --socket /run/ood-storage/storage.sock
 Restart=on-failure
 RestartSec=5
 
@@ -44,7 +35,7 @@ PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
