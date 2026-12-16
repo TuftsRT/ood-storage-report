@@ -15,12 +15,14 @@ Shows a user their **home**, **scratch** and **project storage allocations**
 
 | Path | Purpose |
 |---|---|
-| `manifest.yml` | OOD app metadata (Files menu, `fa://hdd` icon) |
+| `manifest.yml` | OOD app metadata (Clusters menu, `fa://hdd` icon) |
+| `initializers/`, `controllers/`, `views/` | Dashboard page `/pun/sys/dashboard/storage-report` (see "Show it inside the dashboard") |
 | `passenger_wsgi.py` | Web app: `/`, `/api/report`, `/static/*` |
 | `rcrm_storage.py` | RCRM client + report builder + multi-user socket service (CLI: `preview`, `serve`, `fetch`) |
 | `templates/index.html`, `static/` | Page, CSS, JS (no CDN; strict CSP) |
 | `config.env.example` | Optional settings |
 | `deploy/ood-storage.service` | systemd unit for the service |
+| `deploy/install_dashboard_page.sh` | Root script: set up / undo the dashboard page |
 
 ## How data is fetched
 
@@ -164,56 +166,34 @@ systemctl daemon-reload
 chown root:root "$TOKEN" && chmod 0644 "$TOKEN"
 ```
 
-## Show it inside the dashboard (replaces "Module Browser")
+## Show it inside the dashboard
 
-The app's own page has no OnDemand top menu. To show it inside the dashboard,
-reuse the built-in Module Browser page (`/pun/sys/dashboard/module-browser`),
-the same way `system_status` and `active_jobs` are overridden on this server.
-The page detects that it is embedded and hides its own blue bar; this app's
-manifest has `category: ""`, so it adds no second menu entry.
+The app's own page (`/pun/sys/ood-storage-report/`) has no OnDemand top menu.
+To show it inside the dashboard, at `/pun/sys/dashboard/storage-report`
+(**Clusters -> Storage Report**), the app adds a dashboard route the same way
+the nf-core page does on this server:
 
-Run as root on the OnDemand server, in this order (the Module Browser is
-unavailable to all users afterwards):
+| App file | Linked as |
+|---|---|
+| `initializers/storage_report_route.rb` | `/etc/ood/config/apps/dashboard/initializers/storage_report_route.rb` |
+| `controllers/storage_report_controller.rb` | `/var/www/ood/apps/sys/dashboard/app/controllers/storage_report_controller.rb` |
+| `views/dashboard_iframe.html.erb` | `/etc/ood/config/apps/dashboard/views/storage_report/index.html.erb` |
 
-```bash
-# 1. Install the app (skip if already installed)
-git clone https://github.com/TuftsRT/ood-storage-report.git \
-    /var/www/ood/apps/sys/ood-storage-report
+`manifest.yml` has `url: storage-report`, so the menu item opens that page. The
+page detects that it is embedded and hides its own blue bar. Module Browser is
+not affected.
 
-# 2. Replace the Module Browser page with the Storage Report
-install -d -m 0755 /etc/ood/config/apps/dashboard/views/module_browser
-ln -s /var/www/ood/apps/sys/ood-storage-report/views/dashboard_iframe.html.erb \
-      /etc/ood/config/apps/dashboard/views/module_browser/index.html.erb
-
-# 3. Rename the menu item (keeps it in the Clusters menu; use Files to move it)
-cp -p /var/www/ood/apps/sys/module-browser/manifest.yml \
-      /var/www/ood/apps/sys/module-browser/manifest.yml.orig
-cat > /var/www/ood/apps/sys/module-browser/manifest.yml <<'YAML'
----
-name: Storage Report
-category: Clusters
-description: |-
-  See how much of your home, scratch and project storage you are using.
-icon: fa://hdd
-url: module-browser
-new_window: false
-YAML
-```
-
-4. Restart your web server (Help → Restart Web Server) and open
-   **Clusters → Storage Report**. Other users see the change when their web
-   server next restarts. To apply it to everyone at once (this also ends
-   everyone's open dashboard pages, not their jobs or interactive sessions):
-
-   ```bash
-   /opt/ood/nginx_stage/sbin/nginx_stage nginx_clean --force
-   ```
-
-To undo:
+With Ansible, the `ood-storage-report` entry in `ood_release_apps` (with these
+three `links:`) does all of this. By hand, run as root:
 
 ```bash
-rm /etc/ood/config/apps/dashboard/views/module_browser/index.html.erb
-rmdir /etc/ood/config/apps/dashboard/views/module_browser
-mv /var/www/ood/apps/sys/module-browser/manifest.yml.orig \
-   /var/www/ood/apps/sys/module-browser/manifest.yml
+sudo bash -s < deploy/install_dashboard_page.sh          # set up
+sudo bash -s -- --undo < deploy/install_dashboard_page.sh  # remove
 ```
+
+Then Help -> Restart Web Server. Other users see it when their web server next
+restarts (`/opt/ood/nginx_stage/sbin/nginx_stage nginx_clean --force` restarts
+everyone's; this ends open dashboard pages, not jobs or interactive sessions).
+
+If the dashboard shows an error page after the restart, run the `--undo` and
+restart again: a broken initializer breaks the whole dashboard.
